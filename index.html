@@ -46,6 +46,15 @@
         text-align: center;
         font-size: 0.9rem;
         color: #d0d0d0;
+        transition: opacity 0.3s, max-height 0.3s;
+        overflow: hidden;
+      }
+
+      .instructions.hidden {
+        opacity: 0;
+        max-height: 0;
+        padding: 0;
+        margin-bottom: 0;
       }
 
       .game-board {
@@ -54,7 +63,6 @@
         gap: 8px;
         margin-bottom: 20px;
         min-height: 300px;
-        align-items: flex-start;
       }
 
       .guess-row {
@@ -65,13 +73,13 @@
       }
 
       .tile {
-        width: 50px;
-        height: 50px;
+        width: 32px;
+        height: 32px;
         border: 2px solid #3a3a3c;
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 1.5rem;
+        font-size: 1rem;
         font-weight: bold;
         text-transform: uppercase;
         background-color: #121213;
@@ -224,9 +232,9 @@
         <h1>Longle</h1>
       </div>
 
-      <div class="instructions">
-        Guess the word! It can be anywhere from 1 to 10 letters long. You have 6
-        tries.
+      <div class="instructions" id="instructions">
+        Guess the word! It can be anywhere from 1 to 10 letters long. You have
+        10 tries.
         <br />
         <strong style="color: #538d4e">Green</strong> = correct letter and
         position | <strong style="color: #b59f3b">Yellow</strong> = correct
@@ -235,7 +243,8 @@
       </div>
 
       <div class="stats" id="stats">
-        Guesses: <span id="guessCount">0</span> / <span id="maxGuesses">6</span>
+        Guesses: <span id="guessCount">0</span> /
+        <span id="maxGuesses">10</span>
       </div>
 
       <div class="message info" id="message">Enter your first guess!</div>
@@ -258,6 +267,8 @@
     </div>
 
     <script>
+      // ====== WORD LISTS ======
+      // Add your words here, organized by length
       const WORD_LISTS = {
         1: ["I", "A"],
         2: [
@@ -1122,6 +1133,7 @@
       const messageEl = document.getElementById("message");
       const guessCountEl = document.getElementById("guessCount");
       const maxGuessesEl = document.getElementById("maxGuesses");
+      const instructionsEl = document.getElementById("instructions");
 
       // ====== INITIALIZATION ======
       function initGame() {
@@ -1295,6 +1307,10 @@
       guessInput.addEventListener("input", (e) => {
         // Only allow letters
         e.target.value = e.target.value.replace(/[^a-zA-Z]/g, "");
+      });
+
+      guessInput.addEventListener("focus", () => {
+        instructionsEl.classList.add("hidden");
       });
 
       newGameBtn.addEventListener("click", initGame);
