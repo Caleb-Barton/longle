@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Longle</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Arial", sans-serif;
+        background-color: #121213;
+        color: #ffffff;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        padding: 20px;
+      }
+
+      .game-container {
+        max-width: 600px;
+        width: 100%;
+      }
+
+      .header {
+        text-align: center;
+        margin-bottom: 20px;
+      }
+
+      .header h1 {
+        font-size: 2.5rem;
+        font-weight: bold;
+        margin-bottom: 10px;
+      }
+
+      .instructions {
+        background-color: #1e1e1e;
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        text-align: center;
+        font-size: 0.9rem;
+        color: #d0d0d0;
+      }
+
+      .game-board {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-bottom: 20px;
+        min-height: 300px;
+        align-items: flex-start;
+      }
+
+      .guess-row {
+        display: flex;
+        justify-content: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
+      .tile {
+        width: 50px;
+        height: 50px;
+        border: 2px solid #3a3a3c;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        font-weight: bold;
+        text-transform: uppercase;
+        background-color: #121213;
+        color: #ffffff;
+        border-radius: 4px;
+        animation: flip 0.5s ease-in-out;
+      }
+
+      .tile.correct {
+        background-color: #538d4e;
+        border-color: #538d4e;
+      }
+
+      .tile.present {
+        background-color: #b59f3b;
+        border-color: #b59f3b;
+      }
+
+      .tile.absent {
+        background-color: #3a3a3c;
+        border-color: #3a3a3c;
+      }
+
+      .tile.empty {
+        background-color: #121213;
+        border-color: #3a3a3c;
+      }
+
+      @keyframes flip {
+        0% {
+          transform: rotateX(0);
+        }
+        50% {
+          transform: rotateX(90deg);
+        }
+        100% {
+          transform: rotateX(0);
+        }
+      }
+
+      .input-section {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        margin-bottom: 20px;
+      }
+
+      .guess-input {
+        padding: 12px 16px;
+        font-size: 1.1rem;
+        border: 2px solid #3a3a3c;
+        border-radius: 4px;
+        background-color: #1e1e1e;
+        color: #ffffff;
+        flex: 1;
+        max-width: 300px;
+        text-transform: uppercase;
+      }
+
+      .guess-input:focus {
+        outline: none;
+        border-color: #538d4e;
+      }
+
+      .guess-input:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      .submit-btn,
+      .new-game-btn {
+        padding: 12px 24px;
+        font-size: 1.1rem;
+        font-weight: bold;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        transition: background-color 0.2s;
+      }
+
+      .submit-btn {
+        background-color: #538d4e;
+        color: #ffffff;
+      }
+
+      .submit-btn:hover:not(:disabled) {
+        background-color: #6aaa64;
+      }
+
+      .submit-btn:disabled {
+        background-color: #3a3a3c;
+        cursor: not-allowed;
+      }
+
+      .new-game-btn {
+        background-color: #b59f3b;
+        color: #ffffff;
+        width: 100%;
+        margin-top: 10px;
+      }
+
+      .new-game-btn:hover {
+        background-color: #c9b458;
+      }
+
+      .message {
+        text-align: center;
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 10px;
+        font-size: 1.1rem;
+        font-weight: bold;
+        min-height: 50px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .message.info {
+        background-color: #1e1e1e;
+        color: #d0d0d0;
+      }
+
+      .message.success {
+        background-color: #538d4e;
+        color: #ffffff;
+      }
+
+      .message.error {
+        background-color: #b59f3b;
+        color: #ffffff;
+      }
+
+      .message.game-over {
+        background-color: #3a3a3c;
+        color: #ffffff;
+      }
+
+      .stats {
+        text-align: center;
+        color: #d0d0d0;
+        font-size: 0.9rem;
+        margin-bottom: 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="game-container">
+      <div class="header">
+        <h1>Longle</h1>
+      </div>
+
+      <div class="instructions">
+        Guess the word! It can be anywhere from 1 to 10 letters long. You have 6
+        tries.
+        <br />
+        <strong style="color: #538d4e">Green</strong> = correct letter and
+        position | <strong style="color: #b59f3b">Yellow</strong> = correct
+        letter, wrong position | <strong style="color: #3a3a3c">Gray</strong> =
+        letter not in word
+      </div>
+
+      <div class="stats" id="stats">
+        Guesses: <span id="guessCount">0</span> / <span id="maxGuesses">6</span>
+      </div>
+
+      <div class="message info" id="message">Enter your first guess!</div>
+
+      <div class="game-board" id="gameBoard"></div>
+
+      <div class="input-section">
+        <input
+          type="text"
+          id="guessInput"
+          class="guess-input"
+          placeholder="Enter guess..."
+          maxlength="10"
+          autocomplete="off"
+        />
+        <button id="submitBtn" class="submit-btn">SUBMIT</button>
+      </div>
+
+      <button id="newGameBtn" class="new-game-btn">NEW GAME</button>
+    </div>
+
+    <script>
+      const WORD_LISTS = {
+        1: ["I", "A"],
+        2: [
+          "AB",
+          "AD",
+          "AN",
+          "AY",
+          "BE",
+          "BY",
+          "DO",
+          "GO",
+          "HA",
+          "HE",
+          "HI",
+          "IF",
+          "IN",
+          "IS",
+          "LA",
+          "ME",
+          "MY",
+          "OF",
+          "ON",
+          "OW",
+          "PA",
+          "TO",
+          "US",
+          "UM",
+          "WE",
+          "YA",
+          "YO",
+        ],
+        3: [
+          "the",
+          "and",
+          "for",
+          "are",
+          "but",
+          "not",
+          "you",
+          "all",
+          "any",
+          "can",
+          "had",
+          "her",
+          "was",
+          "one",
+          "our",
+          "out",
+          "day",
+          "get",
+          "has",
+          "him",
+          "his",
+          "how",
+          "man",
+          "new",
+          "now",
+          "old",
+          "see",
+          "two",
+          "way",
+          "who",
+          "boy",
+          "did",
+          "its",
+          "let",
+          "put",
+          "say",
+          "she",
+          "too",
+          "use",
+          "dad",
+          "mom",
+          "act",
+          "bar",
+          "car",
+          "dew",
+          "eat",
+          "far",
+          "gym",
+          "hey",
+          "ink",
+          "jet",
+          "key",
+          "log",
+          "mad",
+          "nap",
+          "odd",
+          "pal",
+          "ram",
+          "saw",
+          "tan",
+          "urn",
+          "vet",
+          "wed",
+          "yap",
+          "zoo",
+          "add",
+          "age",
+          "ago",
+          "aid",
+          "aim",
+          "air",
+          "art",
+          "bad",
+          "bag",
+          "bed",
+          "bee",
+          "beg",
+          "big",
+          "box",
+          "bus",
+          "bye",
+          "cat",
+          "cup",
+          "cut",
+          "dog",
+          "dot",
+          "dry",
+          "end",
+          "eye",
+          "fan",
+          "fat",
+          "few",
+          "fit",
+          "fly",
+          "fox",
+          "fry",
+          "fun",
+          "gas",
+          "got",
+          "gun",
+        ],
+        4: [
+          "that",
+          "with",
+          "have",
+          "this",
+          "will",
+          "your",
+          "from",
+          "they",
+          "know",
+          "want",
+          "been",
+          "much",
+          "some",
+          "time",
+          "very",
+          "when",
+          "come",
+          "here",
+          "just",
+          "like",
+          "long",
+          "make",
+          "many",
+          "more",
+          "only",
+          "over",
+          "said",
+          "some",
+          "than",
+          "them",
+          "then",
+          "upon",
+          "were",
+          "what",
+          "back",
+          "been",
+          "book",
+          "call",
+          "case",
+          "done",
+          "door",
+          "each",
+          "even",
+          "ever",
+          "face",
+          "fact",
+          "feel",
+          "find",
+          "five",
+          "form",
+          "free",
+          "gave",
+          "girl",
+          "give",
+          "good",
+          "hand",
+          "head",
+          "hear",
+          "help",
+          "high",
+          "home",
+          "hope",
+          "into",
+          "kind",
+          "last",
+          "left",
+          "life",
+          "line",
+          "look",
+          "love",
+          "made",
+          "main",
+          "mind",
+          "most",
+          "move",
+          "must",
+          "name",
+          "near",
+          "need",
+          "next",
+          "once",
+          "open",
+          "part",
+          "past",
+          "play",
+          "read",
+          "real",
+          "room",
+          "show",
+          "side",
+          "stay",
+          "sure",
+          "take",
+          "tell",
+          "tree",
+          "used",
+          "walk",
+          "ways",
+          "week",
+          "work",
+        ],
+        5: [
+          "about",
+          "above",
+          "after",
+          "again",
+          "alone",
+          "along",
+          "apple",
+          "areas",
+          "asked",
+          "basic",
+          "being",
+          "below",
+          "black",
+          "blood",
+          "board",
+          "books",
+          "bothy",
+          "bring",
+          "build",
+          "built",
+          "carry",
+          "child",
+          "class",
+          "clear",
+          "close",
+          "color",
+          "comes",
+          "could",
+          "court",
+          "cover",
+          "daily",
+          "death",
+          "doing",
+          "doubt",
+          "dozen",
+          "dream",
+          "dress",
+          "drink",
+          "drive",
+          "early",
+          "earth",
+          "eight",
+          "every",
+          "field",
+          "final",
+          "first",
+          "floor",
+          "force",
+          "found",
+          "front",
+          "gives",
+          "glass",
+          "going",
+          "great",
+          "green",
+          "group",
+          "happy",
+          "heard",
+          "heart",
+          "heavy",
+          "house",
+          "human",
+          "ideas",
+          "inner",
+          "large",
+          "later",
+          "learn",
+          "least",
+          "leave",
+          "level",
+          "light",
+          "lives",
+          "local",
+          "looks",
+          "lower",
+          "makes",
+          "maybe",
+          "means",
+          "might",
+          "money",
+          "music",
+          "never",
+          "night",
+          "north",
+          "often",
+          "order",
+          "other",
+          "paper",
+          "party",
+          "peace",
+          "phone",
+          "piece",
+          "place",
+          "point",
+          "power",
+          "price",
+          "quite",
+          "radio",
+          "range",
+          "reach",
+        ], // Add 5-letter words here
+        6: [
+          "people",
+          "before",
+          "should",
+          "around",
+          "school",
+          "family",
+          "really",
+          "things",
+          "number",
+          "little",
+          "course",
+          "system",
+          "better",
+          "during",
+          "public",
+          "states",
+          "always",
+          "within",
+          "though",
+          "second",
+          "social",
+          "others",
+          "called",
+          "health",
+          "become",
+          "enough",
+          "across",
+          "change",
+          "father",
+          "mother",
+          "groups",
+          "person",
+          "wanted",
+          "rather",
+          "policy",
+          "office",
+          "reason",
+          "period",
+          "almost",
+          "points",
+          "market",
+          "having",
+          "worked",
+          "result",
+          "police",
+          "common",
+          "needed",
+          "member",
+          "making",
+          "longer",
+          "looked",
+          "figure",
+          "turned",
+          "asking",
+          "action",
+          "island",
+          "church",
+          "spirit",
+          "ground",
+          "degree",
+          "center",
+          "matter",
+          "living",
+          "summer",
+          "winter",
+          "future",
+          "moment",
+          "though",
+          "report",
+          "values",
+          "remain",
+          "effect",
+          "player",
+          "amount",
+          "record",
+          "letter",
+          "bright",
+          "design",
+          "friend",
+          "choice",
+          "energy",
+          "events",
+          "single",
+          "speech",
+          "theory",
+          "travel",
+          "unable",
+          "update",
+          "visual",
+          "weekly",
+          "weight",
+          "window",
+          "writer",
+          "yellow",
+          "answer",
+          "appear",
+          "arrive",
+          "artist",
+          "aspect",
+          "assume",
+        ], // Add 6-letter words here
+        7: [
+          "through",
+          "between",
+          "another",
+          "student",
+          "country",
+          "problem",
+          "against",
+          "believe",
+          "without",
+          "program",
+          "company",
+          "provide",
+          "however",
+          "service",
+          "example",
+          "general",
+          "process",
+          "support",
+          "working",
+          "because",
+          "morning",
+          "nothing",
+          "usually",
+          "already",
+          "himself",
+          "present",
+          "various",
+          "section",
+          "history",
+          "further",
+          "control",
+          "project",
+          "percent",
+          "million",
+          "quality",
+          "learned",
+          "several",
+          "message",
+          "include",
+          "special",
+          "perhaps",
+          "evening",
+          "station",
+          "surface",
+          "current",
+          "central",
+          "federal",
+          "whether",
+          "medical",
+          "science",
+          "finally",
+          "natural",
+          "account",
+          "success",
+          "instead",
+          "towards",
+          "product",
+          "private",
+          "systems",
+          "thought",
+          "reading",
+          "develop",
+          "written",
+          "waiting",
+          "looking",
+          "address",
+          "officer",
+          "outside",
+          "village",
+          "certain",
+          "benefit",
+          "forward",
+          "friends",
+          "meaning",
+          "ability",
+          "kitchen",
+          "picture",
+          "evening",
+          "getting",
+          "changes",
+          "started",
+          "society",
+          "results",
+          "network",
+          "details",
+          "reports",
+          "culture",
+          "methods",
+          "brought",
+          "manager",
+          "correct",
+          "allowed",
+          "feeling",
+          "reached",
+          "husband",
+          "similar",
+          "justice",
+          "college",
+          "exactly",
+          "freedom",
+        ], // Add 7-letter words here
+        8: [
+          "absolute",
+          "academic",
+          "accepted",
+          "accident",
+          "accuracy",
+          "accurate",
+          "achieved",
+          "acquired",
+          "activity",
+          "actually",
+          "addition",
+          "adequate",
+          "advanced",
+          "advocate",
+          "aircraft",
+          "alliance",
+          "although",
+          "analysis",
+          "announce",
+          "anything",
+          "anywhere",
+          "apparent",
+          "appendix",
+          "approach",
+          "approval",
+          "argument",
+          "artistic",
+          "assembly",
+          "assuming",
+          "athletic",
+          "attached",
+          "attitude",
+          "attorney",
+          "audience",
+          "autonomy",
+          "aviation",
+          "bachelor",
+          "bacteria",
+          "baseball",
+          "bathroom",
+          "becoming",
+          "birthday",
+          "boundary",
+          "breaking",
+          "breeding",
+          "building",
+          "bulletin",
+          "business",
+          "calendar",
+          "campaign",
+          "capacity",
+          "casualty",
+          "category",
+          "children",
+          "circular",
+          "civilian",
+          "clearing",
+          "clinical",
+          "clothing",
+          "collapse",
+          "colonial",
+          "colorful",
+          "commence",
+          "commerce",
+          "complain",
+          "complete",
+          "composed",
+          "compound",
+          "comprise",
+          "computer",
+          "conclude",
+          "concrete",
+          "conflict",
+          "confused",
+          "congress",
+          "consider",
+          "constant",
+          "consumer",
+          "continue",
+          "contract",
+          "contrary",
+          "contrast",
+          "convince",
+          "corridor",
+          "coverage",
+          "covering",
+          "creation",
+          "creative",
+          "criminal",
+          "critical",
+          "crossing",
+          "cultural",
+          "currency",
+          "customer",
+          "database",
+          "daughter",
+          "daylight",
+          "deadline",
+          "deciding",
+          "decision",
+        ], // Add 8-letter words here
+        9: [
+          "important",
+          "different",
+          "education",
+          "community",
+          "available",
+          "including",
+          "sometimes",
+          "situation",
+          "something",
+          "questions",
+          "attention",
+          "determine",
+          "establish",
+          "effective",
+          "necessary",
+          "knowledge",
+          "continued",
+          "political",
+          "authority",
+          "following",
+          "resources",
+          "statement",
+          "therefore",
+          "agreement",
+          "character",
+          "difficult",
+          "executive",
+          "financial",
+          "organized",
+          "presented",
+          "generally",
+          "condition",
+          "direction",
+          "insurance",
+          "president",
+          "structure",
+          "technical",
+          "naturally",
+          "treatment",
+          "developed",
+          "described",
+          "increased",
+          "locations",
+          "operation",
+          "regarding",
+          "supported",
+          "beginning",
+          "broadcast",
+          "committee",
+          "equipment",
+          "immediate",
+          "influence",
+          "marketing",
+          "otherwise",
+          "potential",
+          "practical",
+          "providing",
+          "recognize",
+          "secondary",
+          "selection",
+          "standards",
+          "suggested",
+          "transport",
+          "agreement",
+          "afternoon",
+          "basically",
+          "beautiful",
+          "calculate",
+          "celebrate",
+          "challenge",
+          "dangerous",
+          "daughters",
+          "described",
+          "different",
+          "direction",
+          "discussed",
+          "elsewhere",
+          "excellent",
+          "explained",
+          "frequency",
+          "happiness",
+          "highlight",
+          "household",
+          "interview",
+          "listening",
+          "magnitude",
+          "materials",
+          "mentioned",
+          "neighbors",
+          "objective",
+          "otherwise",
+          "perfectly",
+          "published",
+          "reference",
+          "religious",
+          "satisfied",
+          "scheduled",
+          "scientist",
+          "signature",
+          "yesterday",
+        ], // Add 9-letter words here
+        10: [
+          "government",
+          "everything",
+          "experience",
+          "understand",
+          "difference",
+          "technology",
+          "individual",
+          "production",
+          "population",
+          "collection",
+          "management",
+          "investment",
+          "conditions",
+          "university",
+          "television",
+          "background",
+          "activities",
+          "commercial",
+          "particular",
+          "throughout",
+          "department",
+          "discussion",
+          "additional",
+          "expression",
+          "determined",
+          "completely",
+          "consistent",
+          "literature",
+          "successful",
+          "especially",
+          "absolutely",
+          "confidence",
+          "connection",
+          "transition",
+          "difficulty",
+          "foundation",
+          "basketball",
+          "leadership",
+          "attractive",
+          "industrial",
+          "considered",
+          "historical",
+          "reasonable",
+          "protection",
+          "percentage",
+          "impossible",
+          "resistance",
+          "investment",
+          "resolution",
+          "scientific",
+          "standardly",
+          "everything",
+          "generation",
+          "conference",
+          "continuous",
+          "atmosphere",
+          "definition",
+          "discovered",
+          "importance",
+          "instrument",
+          "appearance",
+          "assessment",
+          "associated",
+          "assumption",
+          "attachment",
+          "authorized",
+          "beneficial",
+          "bridgeview",
+          "calculated",
+          "categories",
+          "characters",
+          "classified",
+          "commission",
+          "comparison",
+          "conclusion",
+          "conducting",
+          "conference",
+          "connection",
+          "coordinate",
+          "definitely",
+          "delegation",
+          "deployment",
+          "depression",
+          "designated",
+          "dimensions",
+          "discipline",
+          "efficiency",
+          "electrical",
+          "elementary",
+          "employment",
+          "encouraged",
+          "engagement",
+          "enterprise",
+          "equivalent",
+          "evaluation",
+          "eventually",
+          "excellence",
+          "exhibition",
+          "experience",
+          "functional",
+        ], // Add 10-letter words here
+      };
+
+      // ====== GAME STATE ======
+      let targetWord = "";
+      let guesses = [];
+      let currentGuess = "";
+      let gameOver = false;
+      const MAX_GUESSES = 10;
+
+      // ====== DOM ELEMENTS ======
+      const gameBoard = document.getElementById("gameBoard");
+      const guessInput = document.getElementById("guessInput");
+      const submitBtn = document.getElementById("submitBtn");
+      const newGameBtn = document.getElementById("newGameBtn");
+      const messageEl = document.getElementById("message");
+      const guessCountEl = document.getElementById("guessCount");
+      const maxGuessesEl = document.getElementById("maxGuesses");
+
+      // ====== INITIALIZATION ======
+      function initGame() {
+        targetWord = selectRandomWord();
+        guesses = [];
+        gameOver = false;
+        gameBoard.innerHTML = "";
+        guessInput.value = "";
+        guessInput.disabled = false;
+        submitBtn.disabled = false;
+        updateMessage("Enter your first guess!", "info");
+        updateStats();
+        guessInput.focus();
+      }
+
+      function selectRandomWord() {
+        // Collect all words from all lengths
+        const allWords = [];
+        for (let length = 1; length <= 10; length++) {
+          allWords.push(...WORD_LISTS[length]);
+        }
+
+        if (allWords.length === 0) {
+          // Fallback word if no words are provided
+          return "WORD";
+        }
+
+        const randomIndex = Math.floor(Math.random() * allWords.length);
+        return allWords[randomIndex].toUpperCase();
+      }
+
+      // ====== GAME LOGIC ======
+      function submitGuess() {
+        if (gameOver) return;
+
+        const guess = guessInput.value.trim().toUpperCase();
+
+        if (guess.length === 0) {
+          updateMessage("Please enter a guess!", "error");
+          return;
+        }
+
+        if (guess.length > 10) {
+          updateMessage("Maximum 10 letters!", "error");
+          return;
+        }
+
+        const results = checkGuess(guess, targetWord);
+        guesses.push(guess);
+        renderGuess(guess, results);
+        updateStats();
+
+        if (isGameWon(guess)) {
+          gameOver = true;
+          updateMessage(
+            `🎉 Congratulations! You found it: ${targetWord}`,
+            "success"
+          );
+          disableInput();
+        } else if (guesses.length >= MAX_GUESSES) {
+          gameOver = true;
+          updateMessage(`Game Over! The word was: ${targetWord}`, "game-over");
+          disableInput();
+        } else {
+          updateMessage(
+            `Keep guessing! (${MAX_GUESSES - guesses.length} tries left)`,
+            "info"
+          );
+        }
+
+        clearInput();
+      }
+
+      function checkGuess(guess, target) {
+        const results = [];
+        const targetLetters = target.split("");
+        const guessLetters = guess.split("");
+        const targetLetterCounts = {};
+
+        // Count letters in target
+        for (const letter of targetLetters) {
+          targetLetterCounts[letter] = (targetLetterCounts[letter] || 0) + 1;
+        }
+
+        // First pass: mark correct positions
+        const marked = new Array(guessLetters.length).fill(false);
+        for (let i = 0; i < guessLetters.length; i++) {
+          if (
+            i < targetLetters.length &&
+            guessLetters[i] === targetLetters[i]
+          ) {
+            results[i] = "correct";
+            targetLetterCounts[guessLetters[i]]--;
+            marked[i] = true;
+          }
+        }
+
+        // Second pass: mark present and absent
+        for (let i = 0; i < guessLetters.length; i++) {
+          if (marked[i]) continue;
+
+          if (targetLetterCounts[guessLetters[i]] > 0) {
+            results[i] = "present";
+            targetLetterCounts[guessLetters[i]]--;
+          } else {
+            results[i] = "absent";
+          }
+        }
+
+        return results;
+      }
+
+      function isGameWon(guess) {
+        return guess === targetWord;
+      }
+
+      // ====== UI UPDATES ======
+      function renderGuess(guess, results) {
+        const row = createGuessRow(guess, results);
+        gameBoard.appendChild(row);
+      }
+
+      function createGuessRow(guess, results) {
+        const row = document.createElement("div");
+        row.className = "guess-row";
+
+        for (let i = 0; i < guess.length; i++) {
+          const tile = createTile(guess[i], results[i]);
+          row.appendChild(tile);
+        }
+
+        return row;
+      }
+
+      function createTile(letter, state) {
+        const tile = document.createElement("div");
+        tile.className = `tile ${state}`;
+        tile.textContent = letter;
+        return tile;
+      }
+
+      function updateMessage(text, type = "info") {
+        messageEl.textContent = text;
+        messageEl.className = `message ${type}`;
+      }
+
+      function updateStats() {
+        guessCountEl.textContent = guesses.length;
+        maxGuessesEl.textContent = MAX_GUESSES;
+      }
+
+      function clearInput() {
+        guessInput.value = "";
+        guessInput.focus();
+      }
+
+      function disableInput() {
+        guessInput.disabled = true;
+        submitBtn.disabled = true;
+      }
+
+      // ====== EVENT LISTENERS ======
+      submitBtn.addEventListener("click", submitGuess);
+
+      guessInput.addEventListener("keypress", (e) => {
+        if (e.key === "Enter") {
+          submitGuess();
+        }
+      });
+
+      guessInput.addEventListener("input", (e) => {
+        // Only allow letters
+        e.target.value = e.target.value.replace(/[^a-zA-Z]/g, "");
+      });
+
+      newGameBtn.addEventListener("click", initGame);
+
+      // ====== START GAME ======
+      initGame();
+    </script>
+  </body>
+</html>
